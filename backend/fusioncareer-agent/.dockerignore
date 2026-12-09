@@ -1,0 +1,11 @@
+.venv
+__pycache__
+*.pyc
+.env
+.env.production
+.env.local
+*.egg-info
+.pytest_cache
+.git
+._*
+**/._*

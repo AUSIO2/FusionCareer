@@ -1,0 +1,30 @@
+# Local dependencies and generated files
+node_modules/
+target/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+outputs/
+runtime/
+tmp/
+artifacts/
+uploads/
+.test-output/
+schemathesis-report/
+.DS_Store
+.idea/
+.vscode/
+*.log
+# Local credentials; templates remain tracked
+.env
+.env.*
+!.env.example
+!*.example
+*.pem
+*.key
+*.p12

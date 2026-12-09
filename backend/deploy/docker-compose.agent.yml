@@ -1,0 +1,96 @@
+# FusionCareer — Python 机（Agent + 网关 Nginx）
+# 域名 fusioncareer.fudan.edu.cn 解析到本机；SSO 对外入口 /fudan/* 反代 Java
+#
+# 启动（在含 deploy/ 与 fusioncareer-agent/ 的目录）:
+#   docker compose -f deploy/docker-compose.agent.yml --env-file fusioncareer-agent/.env.agent up -d --build
+
+services:
+  agent:
+    build:
+      context: ../fusioncareer-agent
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    cpus: 2.0
+    mem_limit: 6g
+    env_file:
+      - path: ../fusioncareer-agent/.env.agent
+        required: false
+    environment:
+      BACKEND_BASE_URL: ${BACKEND_BASE_URL}
+      LLM_BASE_URL: ${LLM_BASE_URL}
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      JOB_STRUCTURE_MODE: ${JOB_STRUCTURE_MODE:-chunked}
+      JOB_STRUCTURE_SHORT_ARTICLE_CHARS: ${JOB_STRUCTURE_SHORT_ARTICLE_CHARS:-6000}
+      JOB_STRUCTURE_BLOCK_MAX_CHARS: ${JOB_STRUCTURE_BLOCK_MAX_CHARS:-8000}
+      JOB_STRUCTURE_BLOCK_OVERLAP_CHARS: ${JOB_STRUCTURE_BLOCK_OVERLAP_CHARS:-400}
+      JOB_STRUCTURE_DETAIL_BATCH_JOBS: ${JOB_STRUCTURE_DETAIL_BATCH_JOBS:-4}
+      JOB_STRUCTURE_DETAIL_CONTEXT_CHARS: ${JOB_STRUCTURE_DETAIL_CONTEXT_CHARS:-12000}
+      JOB_STRUCTURE_INDEX_CONCURRENCY: ${JOB_STRUCTURE_INDEX_CONCURRENCY:-3}
+      JOB_STRUCTURE_ARTICLE_CONCURRENCY: ${JOB_STRUCTURE_ARTICLE_CONCURRENCY:-3}
+      JOB_STRUCTURE_MAX_ATTEMPTS: ${JOB_STRUCTURE_MAX_ATTEMPTS:-3}
+      JOB_STRUCTURE_CLAIM_LEASE_SECONDS: ${JOB_STRUCTURE_CLAIM_LEASE_SECONDS:-7200}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      AI_CHAT_WRITE_ENABLED: ${AI_CHAT_WRITE_ENABLED:-false}
+      AI_CHAT_RECOMMEND_ENABLED: ${AI_CHAT_RECOMMEND_ENABLED:-true}
+      AI_CHAT_TOPIC_GUARD_ENABLED: ${AI_CHAT_TOPIC_GUARD_ENABLED:-true}
+      AI_CHAT_TOPIC_MODEL: ${AI_CHAT_TOPIC_MODEL:-deepseek-v4-flash}
+      AI_CHAT_TOPIC_TIMEOUT_SECONDS: ${AI_CHAT_TOPIC_TIMEOUT_SECONDS:-6}
+      AI_CHAT_RESUME_ADVICE_ENABLED: ${AI_CHAT_RESUME_ADVICE_ENABLED:-true}
+      AI_CHAT_RESUME_ADVICE_TIMEOUT_SECONDS: ${AI_CHAT_RESUME_ADVICE_TIMEOUT_SECONDS:-150}
+      AI_CHAT_RESUME_ADVICE_LLM_TIMEOUT_SECONDS: ${AI_CHAT_RESUME_ADVICE_LLM_TIMEOUT_SECONDS:-45}
+      AI_CHAT_TOOL_TIMEOUTS: '${AI_CHAT_TOOL_TIMEOUTS:-}'
+      AI_CHAT_RUN_TIMEOUT_SECONDS: ${AI_CHAT_RUN_TIMEOUT_SECONDS:-180}
+      AI_CHAT_READ_TOOL_TIMEOUT_SECONDS: ${AI_CHAT_READ_TOOL_TIMEOUT_SECONDS:-3}
+      AI_CHAT_WRITE_TOOL_TIMEOUT_SECONDS: ${AI_CHAT_WRITE_TOOL_TIMEOUT_SECONDS:-15}
+      AI_CHAT_PARSE_TIMEOUT_SECONDS: ${AI_CHAT_PARSE_TIMEOUT_SECONDS:-90}
+      RESUME_PARSER_VERSION: ${RESUME_PARSER_VERSION:-legacy}
+      RESUME_MODEL_IO_LOG_ENABLED: ${RESUME_MODEL_IO_LOG_ENABLED:-false}
+      RESUME_MODEL_IO_LOG_MAX_TEXT_CHARS: ${RESUME_MODEL_IO_LOG_MAX_TEXT_CHARS:-120000}
+      RESUME_MODEL_IO_ACTOR_HMAC_SECRET: ${RESUME_MODEL_IO_ACTOR_HMAC_SECRET:-}
+      AI_CHAT_RECOMMEND_TIMEOUT_SECONDS: ${AI_CHAT_RECOMMEND_TIMEOUT_SECONDS:-110}
+      RECOMMENDATION_LLM_ENABLED: ${RECOMMENDATION_LLM_ENABLED:-true}
+      RECOMMENDATION_LLM_TIMEOUT_SECONDS: ${RECOMMENDATION_LLM_TIMEOUT_SECONDS:-15}
+      RECOMMENDATION_COMPANY_SCORE_ENABLED: ${RECOMMENDATION_COMPANY_SCORE_ENABLED:-true}
+      RECOMMENDATION_AUDIT_LOG_ENABLED: ${RECOMMENDATION_AUDIT_LOG_ENABLED:-true}
+      PREFILTER_ENABLED: ${PREFILTER_ENABLED:-true}
+      PREFILTER_MIN_HITS: ${PREFILTER_MIN_HITS:-1}
+      JOB_RECORD_DEDUP_ENABLED: ${JOB_RECORD_DEDUP_ENABLED:-true}
+      ARTICLE_DEDUP_ENABLED: ${ARTICLE_DEDUP_ENABLED:-true}
+      ARTICLE_DEDUP_NGRAM: ${ARTICLE_DEDUP_NGRAM:-3}
+      ARTICLE_DEDUP_NUM_PERM: ${ARTICLE_DEDUP_NUM_PERM:-128}
+      ARTICLE_DEDUP_LSH_THRESHOLD: ${ARTICLE_DEDUP_LSH_THRESHOLD:-0.6}
+      ARTICLE_DEDUP_JACCARD_THRESHOLD: ${ARTICLE_DEDUP_JACCARD_THRESHOLD:-0.85}
+      AGENT_ADMIN_TOKEN: ${AGENT_ADMIN_TOKEN}
+      AGENT_RUNTIME_DIR: /data/agent/runtime
+      WECHAT_CONFIG_ROOT: /data/wechat
+      WECHAT_TOKEN: ${WECHAT_TOKEN}
+      WECHAT_COOKIE: ${WECHAT_COOKIE}
+      PADDLE_PDX_CACHE_HOME: /data/paddle
+      AGENT_PORT: 8900
+    expose:
+      - "8900"
+    volumes:
+      - agent_runtime:/data/agent
+      - wechat_data:/data/wechat
+      - paddle_cache:/data/paddle
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      agent:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.python.conf:/etc/nginx/nginx.conf:ro
+      # SSL（申请证书后取消注释）:
+      # - /etc/letsencrypt/live/fusioncareer.fudan.edu.cn/fullchain.pem:/etc/nginx/ssl/fullchain.pem:ro
+      # - /etc/letsencrypt/live/fusioncareer.fudan.edu.cn/privkey.pem:/etc/nginx/ssl/privkey.pem:ro
+
+volumes:
+  agent_runtime:
+  wechat_data:
+  paddle_cache:

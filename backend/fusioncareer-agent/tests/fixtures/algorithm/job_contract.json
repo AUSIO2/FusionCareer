@@ -1,0 +1,47 @@
+{
+  "jobs": [
+    {
+      "sourceType": "PLATFORM",
+      "sourceUrl": "https://example.test/jobs/2026-campus",
+      "companyName": "示例科技有限公司",
+      "positionName": "后端开发工程师",
+      "jobCategory": "ENTERPRISE",
+      "jobSubCategory": "PRIVATE_ENTERPRISE",
+      "recruitType": "CAMPUS_RECRUITMENT",
+      "workProvince": "上海",
+      "provinceCode": "310000",
+      "workCity": "上海",
+      "workCities": [
+        "上海"
+      ],
+      "cityCodes": [
+        "310100"
+      ],
+      "reqEduLevel": "ACADEMIC_MASTER",
+      "reqSkills": "Java; SQL",
+      "status": "OFFLINE"
+    },
+    {
+      "sourceType": "PLATFORM",
+      "sourceUrl": "https://example.test/jobs/2026-campus",
+      "companyName": "示例科技有限公司",
+      "positionName": "内容运营实习生",
+      "jobCategory": "ENTERPRISE",
+      "jobSubCategory": "PRIVATE_ENTERPRISE",
+      "recruitType": "DAILY_INTERNSHIP",
+      "workProvince": "北京",
+      "provinceCode": "110000",
+      "workCity": "北京",
+      "workCities": [
+        "北京"
+      ],
+      "cityCodes": [
+        "110100"
+      ],
+      "workDurationType": "THREE_TO_FOUR_DAYS",
+      "workPeriodType": "THREE_TO_SIX_MONTHS",
+      "status": "OFFLINE"
+    }
+  ],
+  "warnings": []
+}

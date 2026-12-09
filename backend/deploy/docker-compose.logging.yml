@@ -1,0 +1,33 @@
+# Persistent backend logs, independent of the application container lifecycle.
+# Append this file to the existing, complete Compose file list for BOTH release
+# and rollback; retain the current image, tunnel and other deployment overrides.
+# Example suffix: -f deploy/docker-compose.logging.yml
+#
+# Before first use, create /data/fusioncareer/logs/backend on the Java host with
+# restrictive permissions and ownership matching the backend container UID/GID.
+# The bind mount deliberately refuses to create a missing host directory.
+# Archive the old container's raw logs before any stop/remove/recreate operation.
+#
+# Spring Boot's default Logback policy rolls daily and at 20 MB, with gzip
+# archives. 90 is a maximum number of daily periods, not a guaranteed retention:
+# the 2 GB archive cap can remove older logs sooner. Active logs, Docker logs
+# and release backups are outside that archive cap.
+services:
+  backend:
+    environment:
+      LOGGING_FILE_NAME: /var/log/fusioncareer/backend.log
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAXFILESIZE: 20MB
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAXHISTORY: "90"
+      LOGGING_LOGBACK_ROLLINGPOLICY_TOTALSIZECAP: 2GB
+      LOGGING_LOGBACK_ROLLINGPOLICY_CLEANHISTORYONSTART: "false"
+    volumes:
+      - type: bind
+        source: /data/fusioncareer/logs/backend
+        target: /var/log/fusioncareer
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"

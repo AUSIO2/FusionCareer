@@ -1,0 +1,163 @@
+server:
+  port: 9100
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: fusioncareer-backend
+  jackson:
+    # 业务时间统一采用北京时间；LocalDateTime 仍按无 offset 的 ISO 字符串返回。
+    time-zone: Asia/Shanghai
+  datasource:
+    # Please replace the database name, username and password with actual values
+    url: jdbc:mysql://127.0.0.1:3306/fusioncareer?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowMultiQueries=true
+    username: root
+    password: 
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      # 单个文件最大 20MB
+      max-file-size: 20MB
+      # 单次请求总大小最大 20MB
+      max-request-size: 20MB
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.fusioncareer.entity
+  type-enums-package: com.fusioncareer.enums
+  configuration:
+    map-underscore-to-camel-case: true
+    # 生产默认不打印 SQL 参数，避免反馈正文、联系方式和个人资料进入日志。
+    log-impl: ${MYBATIS_LOG_IMPL:org.apache.ibatis.logging.nologging.NoLoggingImpl}
+  global-config:
+    db-config:
+      id-type: assign_id
+
+# ===== 个人空间变更历史加密 =====
+# USER_CHANGE_KEY 为 Base64 编码的 32 字节 AES-256 key。
+# 密钥轮换时可使用 USER_CHANGE_KEYS="1=base64,2=base64" 保留旧版本。
+user-change:
+  key-version: ${USER_CHANGE_KEY_VERSION:1}
+  key: ${USER_CHANGE_KEY:}
+  keys: ${USER_CHANGE_KEYS:}
+
+# ===== Agent 短期能力上下文 =====
+agent-context:
+  secret: ${AGENT_CONTEXT_SECRET:}
+  ttl-seconds: ${AGENT_CONTEXT_TTL_SECONDS:300}
+
+# 管理 AI 使用独立凭证；开启前先执行迁移并为管理员配置显式 grant。
+admin-ai:
+  enabled: ${ADMIN_AI_ENABLED:false}
+  propose-enabled: ${ADMIN_AI_PROPOSE_ENABLED:false}
+  apply-enabled: ${ADMIN_PUBLICATION_APPLY_ENABLED:true}
+  analytics-enabled: ${ADMIN_ANALYTICS_ENABLED:false}
+  service-token: ${ADMIN_AI_SERVICE_TOKEN:}
+  agent-service-token: ${ADMIN_AI_INCOMING_SERVICE_TOKEN:}
+  context-secret: ${ADMIN_AGENT_CONTEXT_SECRET:}
+  agent-base-url: ${ADMIN_AI_AGENT_BASE_URL:http://127.0.0.1:8901}
+  allowed-origins: ${ADMIN_AI_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  max-batch-items: 100
+  max-screening-items: 500
+  plan-ttl-seconds: 1800
+  run-lease-seconds: 240
+
+internal-service:
+  maintenance-token: ${INTERNAL_MAINTENANCE_TOKEN:}
+
+# 写 Tool 仅创建 PENDING 提案；生产灰度时显式开启。
+ai-chat:
+  daily-message-limit: ${AI_CHAT_DAILY_MESSAGE_LIMIT:100}
+  resume-advice-enabled: ${AI_CHAT_RESUME_ADVICE_ENABLED:true}
+  write-enabled: ${AI_CHAT_WRITE_ENABLED:false}
+  recommend-enabled: ${AI_CHAT_RECOMMEND_ENABLED:true}
+  stream-timeout-ms: ${AI_CHAT_STREAM_TIMEOUT_MS:200000}
+  upstream-timeout-seconds: ${AI_CHAT_UPSTREAM_TIMEOUT_SECONDS:180}
+  run-lease-seconds: ${AI_CHAT_RUN_LEASE_SECONDS:240}
+
+# ===== 岗位收藏与标签灰度能力 =====
+# pilot-user-ids 为空时，已开启的功能对全部符合权限的账号生效；非空时仅对白名单生效。
+job-features:
+  favorites-read-enabled: ${JOB_FAVORITES_READ_ENABLED:false}
+  favorites-write-enabled: ${JOB_FAVORITES_WRITE_ENABLED:false}
+  labels-admin-enabled: ${JOB_LABELS_ADMIN_ENABLED:false}
+  labels-public-enabled: ${JOB_LABELS_PUBLIC_ENABLED:false}
+  pilot-user-ids: ${JOB_FEATURE_PILOT_USER_IDS:}
+
+# ===== 用户反馈 =====
+feedback:
+  read-enabled: ${FEEDBACK_READ_ENABLED:false}
+  write-enabled: ${FEEDBACK_WRITE_ENABLED:false}
+  admin-enabled: ${FEEDBACK_ADMIN_ENABLED:false}
+  attachments-enabled: ${FEEDBACK_ATTACHMENTS_ENABLED:false}
+  max-attachments: ${FEEDBACK_MAX_ATTACHMENTS:3}
+  max-attachment-bytes: ${FEEDBACK_MAX_ATTACHMENT_BYTES:5242880}
+  max-request-attachment-bytes: ${FEEDBACK_MAX_REQUEST_ATTACHMENT_BYTES:10485760}
+  max-submissions-per-hour: ${FEEDBACK_MAX_SUBMISSIONS_PER_HOUR:5}
+  max-submissions-per-day: ${FEEDBACK_MAX_SUBMISSIONS_PER_DAY:20}
+
+# ===== Sa-Token 配置 =====
+sa-token:
+  # Token 名称（同时也是 Cookie 和 Header 中的 key）
+  token-name: Fusion-Token
+  # Token 有效期（单位：秒），30天 = 2592000
+  timeout: 2592000
+  # Token 临时有效期 [指定时间内无操作就视为过期]（单位：秒），-1 代表不限制
+  active-timeout: -1
+  # 是否允许同一账号多地同时登录（true: 允许, false: 新登录挤掉旧登录）
+  is-concurrent: true
+  # 在多人登录同一账号时，是否共用一个 Token
+  is-share: true
+  # Token 风格
+  token-style: uuid
+  # 是否输出操作日志
+  is-log: true
+
+# ===== AI 算法服务配置 =====
+python-service:
+  # Python 端 FastAPI 的基础 URL
+  base-url: http://127.0.0.1:8000
+  # 连接超时时间（毫秒）
+  connect-timeout: 5000
+  # 读取超时时间（毫秒），算法可能较慢，默认 60 秒
+  read-timeout: ${PYTHON_SERVICE_READ_TIMEOUT_MS:60000}
+
+# ===== 复旦 SSO 统一身份认证配置 =====
+# 【接入必读：向复旦信息化中心申请注册清单】
+# 1. 业务系统服务器公网 IP（必填）：后端服务器的出口 IP，用于加入复旦防火墙白名单，以便本系统能成功发起 HTTP 请求获取 Token 和 UserInfo。
+# 2. 授权可信域名（必填）：需要与下方 redirect-uri 使用的域名保持完全一致（例：https://fusioncareer.fudan.edu.cn）。
+# 3. 被动注销回调地址（服务端注销）：请将本系统的 SLO 接口提供给复旦（例：https://fusioncareer.fudan.edu.cn/fudan/slo）。
+# ⚠️ client-id / client-secret 通过环境变量注入，禁止硬编码到代码仓库中
+fudan-sso:
+  client-id: ${FUDAN_SSO_CLIENT_ID:your_client_id_here}
+  client-secret: ${FUDAN_SSO_CLIENT_SECRET:your_client_secret_here}
+  # 务必与注册给复旦的可信域名保持一致，须填写完整的绝对地址
+  redirect-uri: https://fusioncareer.fudan.edu.cn/fudan/callback
+  # 登录成功或注销后跳转回前端的页面地址
+  frontend-redirect-url: https://fusioncareer.fudan.edu.cn/
+
+
+# ===== 文件上传配置 =====
+upload:
+  # 文件存储根目录（绝对路径，生产环境按需修改）
+  base-dir: /data/fusioncareer/uploads
+  # 静态资源访问 URL 前缀（需与 WebConfig 中映射路径一致）
+  url-prefix: http://localhost:8080/files
+  # 每用户简历文件存储配额：30MB = 31457280 字节
+  quota-per-user: 31457280
+  # 单个文件大小上限：20MB = 20971520 字节
+  max-single-file-bytes: 20971520
+  # 允许上传的 MIME 类型白名单
+  allowed-mime-types:
+    - application/pdf
+    - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+    - image/jpeg
+    - image/png
+  # 允许上传的文件扩展名白名单（小写）
+  allowed-extensions:
+    - pdf
+    - docx
+    - jpg
+    - jpeg
+    - png

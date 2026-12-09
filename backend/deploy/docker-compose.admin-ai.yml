@@ -1,0 +1,29 @@
+# Standalone management process using the existing Agent image and dependencies.
+# docker compose --env-file deploy/.env.admin-ai -f deploy/docker-compose.admin-ai.yml up -d
+services:
+  admin-ai:
+    image: ${ADMIN_AI_IMAGE:-fusioncareer-agent:admin-ai-local}
+    command: ["python", "-m", "uvicorn", "app.admin_ai.main:app", "--host", "0.0.0.0", "--port", "8901"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cpus: 1.0
+    mem_limit: 512m
+    environment:
+      ADMIN_AI_ENABLED: ${ADMIN_AI_ENABLED:-false}
+      ADMIN_AI_PROPOSE_ENABLED: ${ADMIN_AI_PROPOSE_ENABLED:-false}
+      ADMIN_AI_SERVICE_TOKEN: ${ADMIN_AI_SERVICE_TOKEN:-}
+      ADMIN_AI_INCOMING_SERVICE_TOKEN: ${ADMIN_AI_INCOMING_SERVICE_TOKEN:-}
+      ADMIN_AI_BACKEND_BASE_URL: ${ADMIN_AI_BACKEND_BASE_URL:-http://127.0.0.1:9100}
+      ADMIN_AI_LLM_BASE_URL: ${ADMIN_AI_LLM_BASE_URL:-}
+      ADMIN_AI_LLM_API_KEY: ${ADMIN_AI_LLM_API_KEY:-}
+      ADMIN_AI_LLM_MODEL: ${ADMIN_AI_LLM_MODEL:-}
+    ports:
+      - "${ADMIN_AI_BIND_IP:-127.0.0.1}:${ADMIN_AI_PORT:-8901}:8901"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8901/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3

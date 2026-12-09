@@ -1,0 +1,12 @@
+{
+  "name": "for_loop_demo_body",
+  "description": "For 循环演示 body；实际 loop 参数见 POST /api/workflows/for_loop_demo_body/run 请求体",
+  "nodes": {
+    "src": {
+      "skill": "input_text",
+      "inputs": {
+        "text": { "value": "loop-body" }
+      }
+    }
+  }
+}
